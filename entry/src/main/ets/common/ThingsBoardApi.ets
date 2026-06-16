@@ -1,4 +1,5 @@
-import http from '@ohos.net.http';
+﻿import http from '@ohos.net.http';
+import { TelemetryPayload } from './TelemetryCacheService';
 import { Device } from '../model/Device';
 
 interface LoginResponse {
@@ -76,6 +77,16 @@ export class ThingsBoardApi {
     });
   }
 
+  async uploadTelemetry(deviceToken: string, payload: TelemetryPayload): Promise<boolean> {
+    const token = deviceToken.trim();
+    if (token.length === 0 || token === 'replace-with-device-token') {
+      throw new Error('Device token is not configured');
+    }
+
+    await this.request(`/api/v1/${token}/telemetry`, http.RequestMethod.POST, JSON.stringify(payload), false);
+    return true;
+  }
+
   async getAlarms(): Promise<string[]> {
     // TODO: Replace this placeholder after the ThingsBoard alarm query scope is decided.
     console.info('ThingsBoardApi.getAlarms placeholder');
@@ -103,6 +114,10 @@ export class ThingsBoardApi {
         connectTimeout: 10000,
         readTimeout: 10000
       });
+      const responseCode: number = result.responseCode;
+      if (responseCode < 200 || responseCode >= 300) {
+        throw new Error(`HTTP ${responseCode}: ${result.result ?? ''}`);
+      }
       return `${result.result ?? ''}`;
     } finally {
       client.destroy();
